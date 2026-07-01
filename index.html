@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>سیستم مدیریت تولید</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#080a12;--bg2:#0c0e18;--sf:#10121c;--sf2:#161926;--sf3:#1c2030;--bd:#232840;--ac:#f59e0b;--ac2:#fbbf24;--ac3:#d97706;--acg:rgba(245,158,11,.12);--gn:#10b981;--bl:#3b82f6;--rd:#ef4444;--pu:#8b5cf6;--cy:#06b6d4;--rs:#f43f5e;--t1:#e8eaf0;--t2:#8b90a5;--t3:#555a70;--r:10px;--rl:14px;--rx:18px}
+html{scroll-behavior:smooth}
+body{font-family:'Vazirmatn',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;direction:rtl;line-height:1.7;overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(245,158,11,.013) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,.013) 1px,transparent 1px);background-size:60px 60px}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+
+/* LOGIN */
+#login-overlay{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;background-image:radial-gradient(ellipse at 50% 30%,rgba(245,158,11,.05) 0%,transparent 60%)}
+.login-card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rx);padding:44px 38px;width:400px;max-width:92vw;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:li .5s cubic-bezier(.22,1,.36,1)}
+@keyframes li{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.login-logo{font-size:1.8rem;font-weight:900;background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px}
+.login-sub{font-size:.82rem;color:var(--t3);margin-bottom:28px}
+.login-input{width:100%;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;color:var(--t1);font-family:inherit;font-size:1.2rem;text-align:center;direction:ltr;margin-bottom:16px;transition:border .25s;letter-spacing:8px}
+.login-input:focus{outline:none;border-color:var(--ac)}
+.login-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--ac),var(--ac3));color:#000;border:none;border-radius:8px;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;transition:all .25s}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(245,158,11,.3)}
+.login-err{color:var(--rs);font-size:.85rem;margin-top:14px;min-height:24px}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 24px;background:var(--sf);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.topbar-brand{font-size:1rem;font-weight:800;background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-badge{font-size:.75rem;padding:4px 12px;border-radius:20px;font-weight:600}
+.ba{background:rgba(245,158,11,.15);color:var(--ac)}.bv{background:rgba(59,130,246,.15);color:var(--bl)}.bo{background:rgba(16,185,129,.15);color:var(--gn)}
+.topbar-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot-ok{background:var(--gn);box-shadow:0 0 6px var(--gn)}.dot-off{background:var(--t3)}.dot-warn{background:var(--ac);box-shadow:0 0 6px var(--ac)}
+.btn-top{padding:6px 14px;background:var(--sf2);border:1px solid var(--bd);border-radius:7px;color:var(--t2);font-family:inherit;font-size:.78rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px}
+.btn-top:hover{border-color:var(--ac);color:var(--t1)}
+
+/* NAV */
+.nav-bar{display:flex;gap:6px;padding:10px 24px;background:var(--bg2);border-bottom:1px solid var(--bd);overflow-x:auto;scrollbar-width:none}
+.nav-bar::-webkit-scrollbar{display:none}
+.nav-btn{padding:9px 18px;border-radius:8px;background:transparent;border:1px solid var(--bd);color:var(--t3);cursor:pointer;font-family:inherit;font-size:.85rem;font-weight:500;white-space:nowrap;transition:all .2s}
+.nav-btn.active{background:linear-gradient(135deg,var(--ac),var(--ac3));color:#000;border-color:var(--ac);font-weight:700;box-shadow:0 2px 12px rgba(245,158,11,.2)}
+.nav-btn:hover:not(.active){background:var(--sf);color:var(--t1);border-color:var(--t3)}
+
+/* CONTAINER */
+.container{max-width:1200px;margin:0 auto;padding:20px 24px;position:relative;z-index:1}
+.view{display:none}.view.active{display:block;animation:fu .35s ease forwards}
+@keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* MACHINE SELECTOR */
+.machine-select{display:flex;gap:10px;flex-wrap:wrap}
+.ms-btn{position:relative;width:60px;height:60px;border-radius:14px;border:2px solid var(--bd);background:var(--sf);color:var(--t2);font-family:inherit;font-size:1.5rem;font-weight:900;cursor:pointer;transition:all .25s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;justify-content:center}
+.ms-btn:hover{border-color:var(--ac);color:var(--t1);transform:translateY(-3px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.ms-btn.selected{background:linear-gradient(135deg,var(--ac),var(--ac3));color:#000;border-color:var(--ac);box-shadow:0 3px 18px rgba(245,158,11,.3);transform:translateY(-3px)}
+.ms-btn.has-order::after{content:'';position:absolute;top:6px;left:6px;width:9px;height:9px;border-radius:50%;background:var(--gn);box-shadow:0 0 6px var(--gn);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.ms-btn-all{width:auto;padding:0 20px;font-size:.9rem;font-weight:700}
+.ms-label{font-size:.82rem;color:var(--t2);font-weight:600;margin-bottom:10px}
+
+/* FORMS */
+.form-card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:28px;max-width:740px;margin:0 auto}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.form-group{display:flex;flex-direction:column;gap:5px}.form-group.full{grid-column:1/-1}
+.form-label{font-size:.8rem;font-weight:600;color:var(--t2)}
+.form-input{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:11px 13px;color:var(--t1);font-family:inherit;font-size:.92rem;transition:all .2s;direction:rtl}
+.form-input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acg)}
+.form-input::placeholder{color:var(--t3)}
+.form-input[readonly]{background:var(--sf2);color:var(--t2);cursor:not-allowed}
+.form-input.auto{background:rgba(16,185,129,.04);border-color:rgba(16,185,129,.2)}
+.form-input.err{border-color:var(--rs);box-shadow:0 0 0 3px rgba(244,63,94,.15)}
+select.form-input{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b90a5' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 5.5l6.5 6 6.5-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center;padding-left:32px}
+select.form-input option{background:var(--sf);color:var(--t1)}
+.form-actions{margin-top:22px;display:flex;justify-content:center;gap:12px}
+.preview-line{font-size:.85rem;color:var(--cy);padding:8px 12px;background:rgba(6,182,212,.06);border:1px solid rgba(6,182,212,.15);border-radius:8px;margin-top:6px;display:none}
+.field-err{color:var(--rs);font-size:.78rem;margin-top:3px;display:none}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 26px;border-radius:10px;font-family:inherit;font-size:.92rem;font-weight:600;cursor:pointer;transition:all .3s cubic-bezier(.22,1,.36,1);border:none}
+.btn-ac{background:linear-gradient(135deg,var(--ac),var(--ac3));color:#000}.btn-ac:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(245,158,11,.25)}
+.btn-gn{background:linear-gradient(135deg,var(--gn),#059669);color:#fff}.btn-gn:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(16,185,129,.25)}
+.btn-rd{background:linear-gradient(135deg,var(--rs),#dc2626);color:#fff}.btn-rd:hover{transform:translateY(-2px)}
+.btn-sf{background:var(--sf2);color:var(--t1);border:1px solid var(--bd)}.btn-sf:hover{background:var(--sf3);border-color:var(--t3)}
+.btn-sm{padding:8px 16px;font-size:.82rem}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--bd)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+thead{background:var(--sf2)}th{padding:12px 14px;text-align:right;font-weight:600;color:var(--t2);border-bottom:1px solid var(--bd);white-space:nowrap;font-size:.8rem}
+td{padding:10px 14px;border-bottom:1px solid var(--bd)}tr:hover td{background:var(--sf2)}tr:last-child td{border-bottom:none}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat-card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px;text-align:center}
+.stat-val{font-size:1.4rem;font-weight:800;margin-bottom:2px}.stat-lbl{font-size:.72rem;color:var(--t3)}
+.s-ac{color:var(--ac)}.s-gn{color:var(--gn)}.s-bl{color:var(--bl)}.s-rd{color:var(--rd)}.s-pu{color:var(--pu)}.s-cy{color:var(--cy)}
+.chart-card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:20px;margin-top:16px}
+.chart-title{font-size:.95rem;font-weight:700;margin-bottom:14px}.chart-wrap{position:relative;height:300px}
+
+/* SEARCH */
+.search-box{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:20px;margin-bottom:20px}
+.search-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}.search-row .form-group{flex:1;min-width:160px}
+
+/* INFO */
+.info-box{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:20px;margin-bottom:18px}
+.info-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}.info-row:last-child{border-bottom:none}
+.info-key{color:var(--t2);font-weight:500;font-size:.88rem}.info-val{font-weight:700;font-size:.88rem}
+
+/* BADGE */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.badge-active{background:rgba(16,185,129,.15);color:var(--gn)}.badge-done{background:rgba(107,114,128,.15);color:var(--t3)}.badge-blocked{background:rgba(239,68,68,.15);color:var(--rd)}
+
+/* TOAST */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-100px);padding:12px 24px;border-radius:10px;font-family:'Vazirmatn',sans-serif;font-size:.9rem;font-weight:600;z-index:100000;transition:transform .4s cubic-bezier(.22,1,.36,1);box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast-success{background:linear-gradient(135deg,#065f46,#064e3b);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.toast-error{background:linear-gradient(135deg,#7f1d1d,#991b1b);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.toast-info{background:linear-gradient(135deg,#1e3a5f,#1e40af);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+
+/* DEVIATION */
+.dev-panel{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:18px;margin-top:14px}
+.dev-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bd);font-size:.88rem}.dev-row:last-child{border-bottom:none}
+.dev-ok{color:var(--gn);font-weight:700}.dev-warn{color:var(--ac);font-weight:700}.dev-alert{color:var(--rs);font-weight:700}
+.alert-box{padding:10px 16px;border-radius:10px;margin-top:10px;font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fbbf24}
+.alert-danger{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.3);color:var(--rs)}
+.alert-ok{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7}
+
+/* PROGRESS */
+.progress-bg{background:var(--bg2);border-radius:8px;height:10px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .5s ease}
+.empty{text-align:center;padding:48px 20px;color:var(--t3)}
+
+/* GRID */
+.rg-wrap{margin-top:16px;display:none}
+.rg-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.rg-title{font-size:.9rem;font-weight:700}.rg-stats{font-size:.82rem;display:flex;gap:12px}
+.rg-grid{display:flex;flex-wrap:wrap;gap:3px}
+.rg-cell{border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;transition:all .3s;cursor:default;user-select:none}
+.rg-cell.pending{background:var(--bg2);border:1px solid var(--bd);color:var(--t3)}
+.rg-cell.done{background:var(--gn);border:1px solid rgba(16,185,129,.4);color:#fff}
+.rg-cell.done:hover{box-shadow:0 0 8px rgba(16,185,129,.4);transform:scale(1.15);z-index:2}
+.rg-legend{display:flex;gap:16px;margin-top:10px;font-size:.78rem;color:var(--t2)}
+.rg-leg{display:flex;align-items:center;gap:5px}.rg-dot{width:12px;height:12px;border-radius:4px}
+
+/* MULTI CHECK */
+.multi-check{display:flex;gap:10px;flex-wrap:wrap}
+.mc-btn{width:52px;height:52px;border-radius:12px;border:2px solid var(--bd);background:var(--sf);color:var(--t2);font-family:inherit;font-size:1.2rem;font-weight:900;cursor:pointer;transition:all .25s;display:flex;align-items:center;justify-content:center}
+.mc-btn:hover{border-color:var(--ac)}.mc-btn.on{background:linear-gradient(135deg,var(--ac),var(--ac3));color:#000;border-color:var(--ac)}
+
+/* PRINT */
+@media print{body{background:#fff!important;color:#000!important}.topbar,.nav-bar,.form-card,.search-box,.btn,.toast,#login-overlay,.no-print{display:none!important}.view{display:block!important}.info-box,.stat-card,.chart-card{border-color:#ccc!important;background:#fff!important}.stat-val,.s-ac,.s-gn,.s-bl,.s-rd,.s-pu,.s-cy{color:#000!important}.chart-wrap{height:auto!important}canvas{max-width:100%!important;height:auto!important}}
+
+/* RESPONSIVE */
+@media(max-width:992px){.stats-grid{grid-template-columns:repeat(2,1fr)}.chart-wrap{height:240px}}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:1fr}.search-row{flex-direction:column}.topbar{flex-wrap:wrap;gap:8px}.nav-bar{padding:8px 12px}.container{padding:14px}.info-row{flex-direction:column;gap:2px}.machine-select,.multi-check{gap:8px}.ms-btn,.mc-btn{width:52px;height:52px;font-size:1.3rem}}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-overlay">
+<div class="login-card">
+<div class="login-logo">سیستم مدیریت تولید</div>
+<div class="login-sub">رمز عبور را وارد کنید</div>
+<input class="login-input" type="password" id="login-pwd" placeholder="····" autocomplete="off" inputmode="numeric" pattern="[0-9]*">
+<button class="login-btn" onclick="doLogin()">ورود</button>
+<div class="login-err" id="login-err"></div>
+</div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app-root" style="display:none">
+
+<div class="topbar">
+<div class="topbar-brand">سیستم مدیریت تولید</div>
+<div class="topbar-right">
+<span class="topbar-dot" id="gh-dot"></span>
+<button class="btn-top" id="btn-bk" style="display:none" onclick="showView('v-backup')">بک‌آپ</button>
+<span id="op-name-badge" style="font-size:.82rem;color:var(--gn);font-weight:600;display:none"></span>
+<span class="topbar-badge" id="role-badge"></span>
+<button class="btn-top" onclick="doLogout()">خروج</button>
+</div>
+</div>
+
+<div class="nav-bar" id="main-nav">
+<button class="nav-btn active" data-view="v-reg-prod" data-access="op,admin">ثبت آمار تولید</button>
+<button class="nav-btn" data-view="v-edit-prod" data-access="admin">ویرایش آمار</button>
+<button class="nav-btn" data-view="v-stats" data-access="viewer,admin">آمار</button>
+<button class="nav-btn" data-view="v-new-order" data-access="admin">ثبت سفارش</button>
+<button class="nav-btn" data-view="v-edit-order" data-access="admin">ویرایش سفارش</button>
+<button class="nav-btn" data-view="v-users" data-access="admin">کاربران</button>
+</div>
+
+<div class="container">
+
+<!-- REGISTER OPERATOR -->
+<section id="v-register" class="view">
+<div class="form-card" style="max-width:460px;text-align:center">
+<h2 style="font-size:1.3rem;font-weight:800;margin-bottom:8px">خوش آمدید</h2>
+<p style="font-size:.88rem;color:var(--t2);margin-bottom:24px">نام و نام خانوادگی خود را وارد کنید</p>
+<input class="form-input" type="text" id="reg-name" placeholder="مثال: علی محمدی" style="text-align:center;font-size:1.05rem;margin-bottom:16px">
+<button class="btn btn-ac" style="width:100%" onclick="registerOperator()">ادامه</button>
+</div>
+</section>
+
+<!-- ثبت آمار -->
+<section id="v-reg-prod" class="view">
+<div class="form-card">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+<h2 style="font-size:1.3rem;font-weight:800">ثبت آمار تولید</h2>
+<span id="rp-clock" style="font-size:.82rem;color:var(--t2)"></span>
+</div>
+<div class="ms-label">شماره دستگاه *</div>
+<div class="machine-select" id="rp-ms">
+<button class="ms-btn" data-m="1" onclick="selRpM(1)">۱</button>
+<button class="ms-btn" data-m="2" onclick="selRpM(2)">۲</button>
+<button class="ms-btn" data-m="3" onclick="selRpM(3)">۳</button>
+<button class="ms-btn" data-m="4" onclick="selRpM(4)">۴</button>
+</div>
+<input type="hidden" id="rp-mval">
+
+<div id="rp-order-info" style="display:none;margin-top:16px">
+<div class="info-box">
+<h3 style="margin-bottom:8px;font-weight:700;font-size:.9rem">اطلاعات سفارش</h3>
+<div class="info-row"><span class="info-key">نام سفارش</span><span class="info-val" id="rp-name"></span></div>
+<div class="info-row"><span class="info-key">نام نقشه</span><span class="info-val" id="rp-bp"></span></div>
+<div class="info-row"><span class="info-key">ابعاد</span><span class="info-val" id="rp-dim"></span></div>
+<div class="info-row"><span class="info-key">وزن استاندارد حوله</span><span class="info-val" id="rp-wt"></span></div>
+<div class="info-row"><span class="info-key">تعداد حوله در طاقه</span><span class="info-val" id="rp-tpr"></span></div>
+<div class="info-row"><span class="info-key">ضریب بافت</span><span class="info-val" id="rp-ml"></span></div>
+<div class="info-row"><span class="info-key">نوبت کل / انجام / مانده</span><span class="info-val" id="rp-ri"></span></div>
+<div class="info-row"><span class="info-key">پیشرفت</span><span class="info-val" id="rp-pct"></span></div>
+<div class="progress-bg"><div class="progress-fill" id="rp-pf" style="width:0"></div></div>
+</div>
+
+<div class="rg-wrap" id="rp-grid"></div>
+
+<div class="form-grid" style="margin-top:14px">
+<div class="form-group"><label class="form-label">نوبت</label><input class="form-input auto" value="1" readonly></div>
+<div class="form-group"><label class="form-label">ضریب</label><input class="form-input auto" id="rp-ml-show" readonly></div>
+<div class="form-group"><label class="form-label">طاقه (خودکار)</label><input class="form-input auto" id="rp-rp" readonly></div>
+</div>
+<div class="preview-line" id="rp-preview"></div>
+<div class="form-grid" style="margin-top:12px">
+<div class="form-group">
+<label class="form-label">وزن طاقه (گرم) *</label>
+<input class="form-input" type="number" id="rp-rw" placeholder="وزن واقعی یک طاقه" min="1" step="0.01" inputmode="decimal" oninput="calcDev()">
+<div class="field-err" id="rp-rw-err"></div>
+</div>
+<div class="form-group">
+<label class="form-label">تعداد حوله در طاقه *</label>
+<input class="form-input" type="number" id="rp-tc" placeholder="تعداد حوله" min="1" inputmode="numeric" oninput="calcDev()">
+<div class="field-err" id="rp-tc-err"></div>
+</div>
+<div class="form-group full"><label class="form-label">تاریخ و ساعت</label><input class="form-input" id="rp-dt" readonly></div>
+</div>
+<div class="dev-panel" id="rp-dev" style="display:none">
+<h4 style="margin-bottom:8px;font-weight:700;font-size:.88rem">تحلیل انحراف وزن</h4>
+<div class="dev-row"><span>وزن واقعی حوله</span><span id="rp-aw"></span></div>
+<div class="dev-row"><span>وزن استاندارد</span><span id="rp-sw"></span></div>
+<div class="dev-row"><span>انحراف</span><span id="rp-dv"></span></div>
+<div class="dev-row"><span>درصد</span><span id="rp-dp"></span></div>
+<div id="rp-da"></div>
+</div>
+<div class="form-actions"><button class="btn btn-gn" onclick="submitProd()">تایید و ثبت</button></div>
+</div>
+<div id="rp-no" style="display:none;margin-top:16px"><div class="empty"><p>سفارش فعالی برای این دستگاه ثبت نشده.</p></div></div>
+<div id="rp-done" style="display:none;margin-top:16px"><div class="empty"><p style="color:var(--gn);font-weight:700;font-size:1.1rem">همه نوبت‌های این سفارش انجام شده.</p></div></div>
+</div>
+</section>
+
+<!-- ویرایش آمار -->
+<section id="v-edit-prod" class="view">
+<div class="search-box">
+<div class="ms-label">دستگاه</div>
+<div class="machine-select" id="ep-ms">
+<button class="ms-btn ms-btn-all selected" data-m="0" onclick="selEpM(0)" style="width:auto;padding:0 20px;font-size:.9rem">همه</button>
+<button class="ms-btn" data-m="1" onclick="selEpM(1)">۱</button>
+<button class="ms-btn" data-m="2" onclick="selEpM(2)">۲</button>
+<button class="ms-btn" data-m="3" onclick="selEpM(3)">۳</button>
+<button class="ms-btn" data-m="4" onclick="selEpM(4)">۴</button>
+</div>
+<input type="hidden" id="ep-mv">
+<div class="search-row" style="margin-top:14px">
+<div class="form-group"><label class="form-label">سفارش</label><select class="form-input" id="ep-n"><option value="">همه</option></select></div>
+<button class="btn btn-ac btn-sm" onclick="searchProd()">جستجو</button>
+</div>
+</div>
+<div id="ep-res"></div>
+</section>
+
+<section id="v-epf" class="view">
+<div class="form-card">
+<h2 style="font-size:1.2rem;font-weight:800;margin-bottom:18px">ویرایش رکورد</h2>
+<div class="form-grid">
+<input type="hidden" id="epf-id"><input type="hidden" id="epf-oid">
+<div class="form-group"><label class="form-label">دستگاه</label><input class="form-input" id="epf-m" readonly></div>
+<div class="form-group"><label class="form-label">سفارش</label><input class="form-input" id="epf-on" readonly></div>
+<div class="form-group"><label class="form-label">تاریخ</label><input class="form-input" id="epf-d" readonly></div>
+<div class="form-group"><label class="form-label">اپراتور</label><input class="form-input" id="epf-op" readonly></div>
+<div class="form-group"><label class="form-label">وزن طاقه (گرم) *</label><input class="form-input" type="number" id="epf-rw" min="1" step="0.01" inputmode="decimal" oninput="calcEpfDev()"></div>
+<div class="form-group"><label class="form-label">حوله در طاقه *</label><input class="form-input" type="number" id="epf-tw" min="1" inputmode="numeric" oninput="calcEpfDev()"></div>
+</div>
+<div class="dev-panel" id="epf-dev" style="display:none;margin-top:14px">
+<h4 style="margin-bottom:6px;font-weight:700;font-size:.85rem">تحلیل انحراف</h4>
+<div class="dev-row"><span>وزن واقعی</span><span id="epf-aw"></span></div>
+<div class="dev-row"><span>انحراف</span><span id="epf-dv"></span></div>
+<div class="dev-row"><span>درصد</span><span id="epf-dp"></span></div>
+<div id="epf-da"></div>
+</div>
+<div class="form-actions">
+<button class="btn btn-ac" onclick="submitEpf()">ثبت تغییرات</button>
+<button class="btn btn-sf" onclick="showView('v-edit-prod')">انصراف</button>
+</div>
+</div>
+</section>
+
+<!-- آمار -->
+<section id="v-stats" class="view">
+<div class="search-box no-print">
+<div class="ms-label">دستگاه‌ها (چند انتخابی)</div>
+<div class="multi-check" id="st-mc">
+<button class="mc-btn" data-m="1" onclick="toggleMc(this)">۱</button>
+<button class="mc-btn" data-m="2" onclick="toggleMc(this)">۲</button>
+<button class="mc-btn" data-m="3" onclick="toggleMc(this)">۳</button>
+<button class="mc-btn" data-m="4" onclick="toggleMc(this)">۴</button>
+</div>
+<div class="search-row" style="margin-top:14px">
+<div class="form-group"><label class="form-label">سفارش</label><select class="form-input" id="st-n"><option value="">همه</option></select></div>
+<div class="form-group"><label class="form-label">وضعیت</label><select class="form-input" id="st-st"><option value="all">همه</option><option value="active">جاری</option><option value="completed">تکمیل</option></select></div>
+<button class="btn btn-ac btn-sm" onclick="showStats()">نمایش</button>
+<button class="btn btn-sf btn-sm no-print" onclick="window.print()">PDF</button>
+</div>
+</div>
+<div id="st-content"></div>
+</section>
+
+<!-- ثبت سفارش -->
+<section id="v-new-order" class="view">
+<div class="form-card">
+<h2 style="font-size:1.2rem;font-weight:800;margin-bottom:18px">ثبت سفارش جدید</h2>
+<div class="form-grid">
+<div class="form-group"><label class="form-label">تاریخ و ساعت</label><input class="form-input" id="no-dt" readonly></div>
+<div class="form-group"><label class="form-label">شماره دستگاه *</label>
+<select class="form-input" id="no-m"><option value="">انتخاب</option><option value="1">دستگاه ۱</option><option value="2">دستگاه ۲</option><option value="3">دستگاه ۳</option><option value="4">دستگاه ۴</option></select></div>
+<div class="form-group"><label class="form-label">نام سفارش *</label><input class="form-input" type="text" id="no-n"></div>
+<div class="form-group"><label class="form-label">نام نقشه *</label><input class="form-input" type="text" id="no-bp"></div>
+<div class="form-group"><label class="form-label">تعداد سفارش (عدد) *</label><input class="form-input" type="number" id="no-tq" min="1" inputmode="numeric"></div>
+<div class="form-group"><label class="form-label">تعداد نوبت بافت *</label><input class="form-input" type="number" id="no-tr" min="1" inputmode="numeric" oninput="previewOrder()"></div>
+<div class="form-group"><label class="form-label">ضریب بافت (همزمان) *</label><input class="form-input" type="number" id="no-ml" min="1" value="1" inputmode="numeric" oninput="previewOrder()"></div>
+<div class="form-group"><label class="form-label">طاقه کل (خودکار)</label><input class="form-input auto" id="no-eff" readonly></div>
+<div class="form-group"><label class="form-label">وزن یک عدد حوله (گرم) *</label><input class="form-input" type="number" id="no-wt" min="0.01" step="0.01" inputmode="decimal" oninput="calcORW()"></div>
+<div class="form-group"><label class="form-label">تعداد حوله در هر طاقه *</label><input class="form-input" type="number" id="no-tpr" min="1" inputmode="numeric" oninput="calcORW()"></div>
+<div class="form-group"><label class="form-label">عرض (cm) *</label><input class="form-input" type="number" id="no-w" min="1" inputmode="numeric"></div>
+<div class="form-group"><label class="form-label">طول (cm) *</label><input class="form-input" type="number" id="no-l" min="1" inputmode="numeric"></div>
+<div class="form-group"><label class="form-label">وزن طاقه (خودکار)</label><input class="form-input auto" id="no-rw" readonly></div>
+</div>
+<div class="form-actions">
+<button class="btn btn-ac" onclick="submitOrder()">ثبت سفارش</button>
+<button class="btn btn-sf" onclick="showView('v-reg-prod')">انصراف</button>
+</div>
+</div>
+</section>
+
+<!-- ویرایش سفارش -->
+<section id="v-edit-order" class="view"><div id="eo-list"></div></section>
+<section id="v-eof" class="view">
+<div class="form-card">
+<h2 style="font-size:1.2rem;font-weight:800;margin-bottom:18px">ویرایش سفارش</h2>
+<div class="form-grid">
+<input type="hidden" id="eof-id">
+<div class="form-group"><label class="form-label">دستگاه *</label><select class="form-input" id="eof-m"><option value="1">دستگاه ۱</option><option value="2">دستگاه ۲</option><option value="3">دستگاه ۳</option><option value="4">دستگاه ۴</option></select></div>
+<div class="form-group"><label class="form-label">نام سفارش *</label><input class="form-input" type="text" id="eof-n"></div>
+<div class="form-group"><label class="form-label">نام نقشه *</label><input class="form-input" type="text" id="eof-bp"></div>
+<div class="form-group"><label class="form-label">تعداد سفارش *</label><input class="form-input" type="number" id="eof-tq" min="1" inputmode="numeric"></div>
+<div class="form-group"><label class="form-label">نوبت بافت *</label><input class="form-input" type="number" id="eof-tr" min="1" inputmode="numeric" oninput="previewEof()"></div>
+<div class="form-group"><label class="form-label">ضریب بافت *</label><input class="form-input" type="number" id="eof-ml" min="1" inputmode="numeric" oninput="previewEof()"></div>
+<div class="form-group"><label class="form-label">طاقه کل (خودکار)</label><input class="form-input auto" id="eof-eff" readonly></div>
+<div class="form-group"><label class="form-label">وزن حوله (گرم) *</label><input class="form-input" type="number" id="eof-wt" min="0.01" step="0.01" inputmode="decimal" oninput="calcEofRW()"></div>
+<div class="form-group"><label class="form-label">حوله در طاقه *</label><input class="form-input" type="number" id="eof-tpr" min="1" inputmode="numeric" oninput="calcEofRW()"></div>
+<div class="form-group"><label class="form-label">عرض (cm) *</label><input class="form-input" type="number" id="eof-w" min="1" inputmode="numeric"></div>
+<div class="form-group"><label class="form-label">طول (cm) *</label><input class="form-input" type="number" id="eof-l" min="1" inputmode="numeric"></div>
+<div class="form-group"><label class="form-label">وزن طاقه</label><input class="form-input auto" id="eof-rw" readonly></div>
+<div class="form-group"><label class="form-label">وضعیت</label><select class="form-input" id="eof-st"><option value="active">جاری</option><option value="completed">تکمیل</option></select></div>
+</div>
+<div class="form-actions">
+<button class="btn btn-ac" onclick="submitEof()">ثبت</button>
+<button class="btn btn-sf" onclick="showView('v-edit-order')">انصراف</button>
+</div>
+</div>
+</section>
+
+<!-- کاربران -->
+<section id="v-users" class="view"><div id="usr-content"></div></section>
+
+<!-- بک‌آپ -->
+<section id="v-backup" class="view">
+<div class="form-card" style="max-width:560px">
+<h2 style="font-size:1.2rem;font-weight:800;margin-bottom:18px">مدیریت بک‌آپ</h2>
+<div class="info-box">
+<div class="info-row"><span class="info-key">GitHub</span><span class="info-val" id="bk-gh">بررسی...</span></div>
+<div class="info-row"><span class="info-key">آخرین ذخیره</span><span class="info-val" id="bk-lt">-</span></div>
+</div>
+<div style="margin-top:18px">
+<div class="form-group" style="margin-bottom:12px">
+<label class="form-label">GitHub Personal Access Token</label>
+<input class="form-input" type="password" id="bk-token" inputmode="text" placeholder="ghp_xxxxxxxxxxxx" style="direction:ltr;text-align:left">
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button class="btn btn-ac btn-sm" onclick="saveToken()">ذخیره توکن</button>
+<button class="btn btn-sf btn-sm" onclick="testToken()">تست اتصال</button>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+<button class="btn btn-gn" onclick="manualExport()">خروجی فایل (.pmdb)</button>
+<button class="btn btn-sf" onclick="manualImport()">بارگذاری فایل</button>
+<input type="file" id="import-input" accept=".pmdb" style="display:none">
+</div>
+<p style="font-size:.75rem;color:var(--t3);margin-top:16px;line-height:1.8">
+۱. GitHub → Settings → Developer settings → Personal access tokens<br>
+۲. تیک <b>repo</b> بزنید<br>
+۳. توکن را اینجا وارد و ذخیره کنید<br>
+۴. از این به بعد ذخیره خودکار فعال است
+</p>
+<button class="btn btn-sf" style="margin-top:14px" onclick="goBack()">بازگشت</button>
+</div>
+</section>
+
+</div><!-- container -->
+</div><!-- app-root -->
+
+<script>
+/* ======================== CONFIG ======================== */
+var GH_OWNER = 'emrah99999999';
+var GH_REPO  = 'towel';          // ← جایگزین کنید
+var GH_FILE  = 'data/backup.pmdb';
+var GH_BRANCH = 'main';
+var DW = 3, DA = 5;
+var MC = ['#f59e0b','#3b82f6','#10b981','#8b5cf6','#ef4444','#06b6d4','#f43f5e','#84cc16'];
+var role = null;
+
+/* ======================== AUTH ======================== */
+function doLogin() {
+    var p = document.getElementById('login-pwd').value;
+    var e = document.getElementById('login-err');
+    if (p === '2580') { role = 'admin'; loginOK(); }
+    else if (p === '11111') { role = 'viewer'; loginOK(); }
+    else if (p === '0000') { role = 'operator'; handleOpLogin(); }
+    else { e.textContent = 'رمز عبور اشتباه است'; document.getElementById('login-pwd').value = ''; shake('login-pwd'); }
+}
+function handleOpLogin() {
+    var did = localStorage.getItem('pm_did');
+    if (!did) { did = genId(); localStorage.setItem('pm_did', did); }
+    var ops = getOps(), op = ops.find(function(o) { return o.deviceId === did; });
+    if (op && op.blocked) { document.getElementById('login-err').textContent = 'دستگاه شما مسدود شده.'; return; }
+    if (op && op.name) { op.lastSeen = todayS() + ' ' + nowT(); op.loginCount = (op.loginCount || 0) + 1; setOps(ops); localStorage.setItem('pm_opname', op.name); loginOK(); }
+    else { document.getElementById('login-overlay').style.display = 'none'; document.getElementById('app-root').style.display = 'block'; showView('v-register'); }
+}
+function registerOperator() {
+    var name = document.getElementById('reg-name').value.trim();
+    if (!name) { showToast('نام را وارد کنید', 'error'); return; }
+    var did = localStorage.getItem('pm_did') || genId();
+    localStorage.setItem('pm_did', did);
+    var op = { deviceId: did, name: name, platform: getPlatform(), browser: getBrowser(), firstSeen: todayS() + ' ' + nowT(), lastSeen: todayS() + ' ' + nowT(), loginCount: 1, blocked: false };
+    var ops = getOps(), i = ops.findIndex(function(o) { return o.deviceId === did; });
+    if (i > -1) ops[i] = op; else ops.push(op);
+    setOps(ops); localStorage.setItem('pm_opname', name); autoSave(); loginOK();
+}
+function loginOK() {
+    sessionStorage.setItem('pm_role', role);
+    document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('app-root').style.display = 'block';
+    applyRole(); updateClock(); setInterval(updateClock, 30000);
+    initGH(); updateIndicators();
+    if (role === 'operator') showView('v-reg-prod');
+    else if (role === 'viewer') showView('v-stats');
+    document.getElementById('bk-token').value = getGHToken() ? '••••••••' : '';
+}
+function doLogout() { sessionStorage.removeItem('pm_role'); location.reload(); }
+function applyRole() {
+    var b = document.getElementById('role-badge');
+    var n = document.getElementById('op-name-badge');
+    var bkBtn = document.getElementById('btn-bk');
+    if (role === 'admin') { b.textContent = 'مدیر'; b.className = 'topbar-badge ba'; n.style.display = 'none'; bkBtn.style.display = ''; }
+    else if (role === 'viewer') { b.textContent = 'مشاهده‌گر'; b.className = 'topbar-badge bv'; n.style.display = 'none'; bkBtn.style.display = 'none'; }
+    else { b.textContent = 'اپراتور'; b.className = 'topbar-badge bo'; n.textContent = localStorage.getItem('pm_opname') || ''; n.style.display = ''; bkBtn.style.display = 'none'; }
+    document.querySelectorAll('[data-access]').forEach(function(el) {
+        var a = el.dataset.access.split(',');
+        el.style.display = a.indexOf(role) > -1 ? '' : 'none';
+    });
+}
+function getPlatform() { var ua = navigator.userAgent; if (/Android/i.test(ua)) return 'Android'; if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS'; if (/Windows/i.test(ua)) return 'Windows'; if (/Mac/i.test(ua)) return 'macOS'; if (/Linux/i.test(ua)) return 'Linux'; return 'Unknown'; }
+function getBrowser() { var ua = navigator.userAgent; if (/Edg/i.test(ua)) return 'Edge'; if (/Chrome/i.test(ua)) return 'Chrome'; if (/Firefox/i.test(ua)) return 'Firefox'; if (/Safari/i.test(ua)) return 'Safari'; return 'Unknown'; }
+function shake(id) { var el = document.getElementById(id); el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'shake .4s ease'; }
+document.getElementById('login-pwd').addEventListener('keydown', function(e) { if (e.key === 'Enter') doLogin(); });
+function goBack() { if (role === 'admin') showView('v-reg-prod'); else if (role === 'viewer') showView('v-stats'); }
+
+/* ======================== DATA ======================== */
+function getO() { try { return JSON.parse(localStorage.getItem('pm_o') || '[]'); } catch (e) { return []; } }
+function setO(o) { localStorage.setItem('pm_o', JSON.stringify(o)); }
+function getP() { try { return JSON.parse(localStorage.getItem('pm_p') || '[]'); } catch (e) { return []; } }
+function setP(p) { localStorage.setItem('pm_p', JSON.stringify(p)); }
+function getOps() { try { return JSON.parse(localStorage.getItem('pm_ops') || '[]'); } catch (e) { return []; } }
+function setOps(o) { localStorage.setItem('pm_ops', JSON.stringify(o)); }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 6); }
+function cData() { return { orders: getO(), prods: getP(), operators: getOps() }; }
+function aData(d) { if (d.orders) setO(d.orders); if (d.prods) setP(d.prods); if (d.operators) setOps(d.operators); }
+
+/* ======================== GITHUB ======================== */
+var ghReady = false, ghSaving = false;
+function getGHToken() { return localStorage.getItem('pm_ghtoken') || ''; }
+function setGHToken(t) { localStorage.setItem('pm_ghtoken', t); }
+
+async function initGH() {
+    var token = getGHToken();
+    if (!token) { ubGH('توکن تنظیم نشده', 'warn'); return; }
+    if (GH_OWNER.indexOf('نام-کاربری') > -1) { ubGH('نام کاربری تنظیم نشده', 'err'); return; }
+    try {
+        var r = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO, { headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' } });
+        if (r.ok) { ghReady = true; ubGH('متصل', 'ok'); await loadFromGH(); }
+        else { ubGH('خطا: ' + r.status, 'err'); }
+    } catch (e) { ubGH('خطای اتصال', 'err'); }
+}
+
+function ubGH(txt, type) {
+    var d = document.getElementById('gh-dot'), b = document.getElementById('bk-gh');
+    if (!d) return;
+    d.className = 'topbar-dot ' + (type === 'ok' ? 'dot-ok' : type === 'warn' ? 'dot-warn' : 'dot-off');
+    if (b) { b.style.color = type === 'ok' ? 'var(--gn)' : type === 'warn' ? 'var(--ac)' : 'var(--rd)'; b.textContent = txt; }
+}
+
+async function loadFromGH() {
+    var token = getGHToken(); if (!token) return;
+    try {
+        var r = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE + '?ref=' + GH_BRANCH, { headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' } });
+        if (r.status === 404) return;
+        var d = await r.json(); aData(await dec(b64toAB(d.content)));
+        var lt = document.getElementById('bk-lt'); if (lt) lt.textContent = 'بارگذاری: ' + new Date().toLocaleTimeString('fa-IR');
+    } catch (e) { console.log('GH load:', e); }
+}
+
+async function saveToGH() {
+    var token = getGHToken(); if (!token || ghSaving || !ghReady) return;
+    ghSaving = true;
+    try {
+        var buf = await enc(cData()); var b64 = abToB64(buf); var sha = null;
+        try {
+            var r = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE + '?ref=' + GH_BRANCH, { headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' } });
+            if (r.ok) { var d = await r.json(); sha = d.sha; }
+        } catch (e) {}
+        var body = { message: 'Backup ' + new Date().toISOString(), content: b64, branch: GH_BRANCH };
+        if (sha) body.sha = sha;
+        var r2 = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE, { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (r2.ok) { var lt = document.getElementById('bk-lt'); if (lt) lt.textContent = new Date().toLocaleTimeString('fa-IR'); ubGH('متصل', 'ok'); }
+        else { ubGH('خطای ذخیره', 'err'); }
+    } catch (e) { console.log('GH save:', e); ubGH('خطا', 'err'); }
+    ghSaving = false;
+}
+
+function saveToken() {
+    var t = document.getElementById('bk-token').value.trim();
+    if (!t) { showToast('توکن را وارد کنید', 'error'); return; }
+    setGHToken(t); showToast('ذخیره شد. اتصال...', 'info'); initGH();
+}
+async function testToken() {
+    var t = document.getElementById('bk-token').value.trim() || getGHToken();
+    if (!t) { showToast('توکن را وارد کنید', 'error'); return; }
+    try {
+        var r = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO, { headers: { 'Authorization': 'token ' + t, 'Accept': 'application/vnd.github.v3+json' } });
+        if (r.ok) { showToast('اتصال موفق!', 'success'); setGHToken(t); ghReady = true; ubGH('متصل', 'ok'); }
+        else { showToast('خطا: ' + r.status + ' — توکن یا نام ریپازیتوری بررسی شود', 'error'); }
+    } catch (e) { showToast('خطای شبکه', 'error'); }
+}
+
+function abToB64(buf) { var bytes = new Uint8Array(buf), bin = ''; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+function b64toAB(b64) { var bin = atob(b64.replace(/\n/g, '')), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return bytes.buffer; }
+
+async function enc(o) {
+    var en = new TextEncoder();
+    var km = await crypto.subtle.importKey('raw', en.encode('PMDB_K24_V2'), 'PBKDF2', false, ['deriveKey']);
+    var k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: en.encode('PMDB_SALT_V2'), iterations: 50000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, en.encode(JSON.stringify(o)));
+    var r = new Uint8Array(4 + 12 + ct.byteLength); r.set([0x50, 0x4D, 0x44, 0x42], 0); r.set(iv, 4); r.set(new Uint8Array(ct), 16); return r.buffer;
+}
+async function dec(buf) {
+    var a = new Uint8Array(buf); if (a[0] !== 0x50) throw new Error('bad format');
+    var en = new TextEncoder();
+    var km = await crypto.subtle.importKey('raw', en.encode('PMDB_K24_V2'), 'PBKDF2', false, ['deriveKey']);
+    var k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: en.encode('PMDB_SALT_V2'), iterations: 50000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.slice(4, 16) }, k, a.slice(16))));
+}
+
+async function autoSave() {
+    localStorage.setItem('pm_o', JSON.stringify(getO())); localStorage.setItem('pm_p', JSON.stringify(getP())); localStorage.setItem('pm_ops', JSON.stringify(getOps()));
+    await saveToGH(); updateIndicators();
+}
+function manualExport() {
+    enc(cData()).then(function(b) {
+        var bl = new Blob([b], { type: 'application/octet-stream' }); var x = document.createElement('a');
+        x.href = URL.createObjectURL(bl); x.download = 'backup_' + todayS().replace(/\//g, '-') + '.pmdb'; x.click(); URL.revokeObjectURL(x.href); showToast('فایل ایجاد شد', 'success');
+    });
+}
+function manualImport() { document.getElementById('import-input').click(); }
+document.getElementById('import-input').addEventListener('change', async function(e) { var f = e.target.files[0]; if (!f) return; try { aData(await dec(await f.arrayBuffer())); await autoSave(); showToast('بارگذاری شد', 'success'); } catch (er) { showToast('فایل نامعتبر', 'error'); } e.target.value = ''; });
+
+/* ======================== JALALI ======================== */
+function gToJ(gy, gm, gd) { var g = [0,31,59,90,120,151,181,212,243,273,304,334]; var y2 = gm > 2 ? gy + 1 : gy; var d = 355666 + (365 * gy) + Math.floor((y2+3)/4) - Math.floor((y2+99)/100) + Math.floor((y2+399)/400) + gd + g[gm-1]; var jy = -1595 + 33 * Math.floor(d/12053); d %= 12053; jy += 4 * Math.floor(d/1461); d %= 1461; if (d > 365) { jy += Math.floor((d-1)/365); d = (d-1) % 365; } var jm, jd; if (d < 186) { jm = 1 + Math.floor(d/31); jd = 1 + (d % 31); } else { jm = 7 + Math.floor((d-186)/30); jd = 1 + ((d-186) % 30); } return [jy, jm, jd]; }
+function todayS() { var n = new Date(); var j = gToJ(n.getFullYear(), n.getMonth()+1, n.getDate()); return j[0]+'/'+String(j[1]).padStart(2,'0')+'/'+String(j[2]).padStart(2,'0'); }
+function nowT() { var n = new Date(); return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0'); }
+var JM = ['','فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+function fmtJ(s) { if (!s) return '-'; var p = s.split('/'); return parseInt(p[2]) + ' ' + JM[parseInt(p[1])] + ' ' + p[0]; }
+function fmtDT(d, t) { return fmtJ(d) + '  ' + (t || ''); }
+function fmtN(n) { return n == null ? '-' : Number(n).toLocaleString('fa-IR'); }
+function mC(n) { return MC[(n-1) % MC.length]; }
+
+/* ======================== UI ======================== */
+function showView(id) {
+    document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+    var el = document.getElementById(id); if (el) { el.classList.add('active'); el.style.animation = 'none'; el.offsetHeight; el.style.animation = ''; }
+    document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.toggle('active', b.dataset.view === id); });
+    window.scrollTo(0, 0);
+}
+function showToast(m, t) { t = t || 'success'; var el = document.createElement('div'); el.className = 'toast toast-' + t; el.textContent = m; document.body.appendChild(el); requestAnimationFrame(function() { el.classList.add('show'); }); setTimeout(function() { el.classList.remove('show'); setTimeout(function() { el.remove(); }, 400); }, 3000); }
+function updateClock() { var el = document.getElementById('rp-clock'); if (el) el.textContent = fmtDT(todayS(), nowT()); }
+document.getElementById('main-nav').addEventListener('click', function(e) { var b = e.target.closest('.nav-btn'); if (b && b.style.display !== 'none') showView(b.dataset.view); });
+
+/* ======================== HELPERS ======================== */
+function afm(m) { var o = getO().filter(function(x) { return x.machineNumber == m && x.status === 'active'; }); if (!o.length) return null; o.sort(function(a, b) { return b.timestamp - a.timestamp; }); return o[0]; }
+function turns4(oid) { return getP().filter(function(p) { return p.orderId === oid; }).length; }
+function dC(p) { var a = Math.abs(p); if (a < DW) return 'dev-ok'; if (a < DA) return 'dev-warn'; return 'dev-alert'; }
+function aH(p) { var a = Math.abs(p); if (a >= DA) return '<div class="alert-box alert-danger">⚠ انحراف بحرانی (' + p.toFixed(1) + '%)</div>'; if (a >= DW) return '<div class="alert-box alert-warn">⚠ انحراف هشدار (' + p.toFixed(1) + '%)</div>'; return '<div class="alert-box alert-ok">✓ محدوده مجاز</div>'; }
+
+function updateIndicators() {
+    var act = getO().filter(function(o) { return o.status === 'active'; }), ms = [];
+    act.forEach(function(o) { if (ms.indexOf(o.machineNumber) === -1) ms.push(o.machineNumber); });
+    ['rp-ms', 'ep-ms'].forEach(function(cid) { var c = document.getElementById(cid); if (!c) return; c.querySelectorAll('.ms-btn').forEach(function(btn) { var m = parseInt(btn.dataset.m); m && ms.indexOf(m) > -1 ? btn.classList.add('has-order') : btn.classList.remove('has-order'); }); });
+}
+
+function fillDropdowns() {
+    var os = getO();
+    [['ep-n'], ['st-n']].forEach(function(pair) { var s = document.getElementById(pair[0]); if (!s) return; var v = s.value, h = '<option value="">همه سفارشات</option>'; os.forEach(function(o) { h += '<option value="' + o.id + '">' + o.name + ' (دستگاه ' + o.machineNumber + ')</option>'; }); s.innerHTML = h; if (v) s.value = v; });
+}
+
+/* ======================== GRID ======================== */
+function renderGrid(cid, total, done) {
+    var el = document.getElementById(cid); if (!el || total <= 0) { if (el) el.style.display = 'none'; return; }
+    var sz = total <= 30 ? 28 : total <= 60 ? 24 : total <= 120 ? 20 : total <= 250 ? 16 : 12;
+    var rem = total - done, pct = Math.round(done / total * 100);
+    var h = '<div style="background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:16px">';
+    h += '<div class="rg-header"><span class="rg-title">وضعیت نوبت‌ها</span><span class="rg-stats"><span class="s-gn">' + fmtN(done) + ' انجام</span><span class="s-rd">' + fmtN(rem) + ' مانده</span><span class="s-ac">' + pct + '%</span></span></div>';
+    h += '<div class="progress-bg" style="margin-bottom:12px"><div class="progress-fill" style="width:' + pct + '%"></div></div>';
+    h += '<div class="rg-grid">';
+    for (var i = 0; i < total; i++) { h += '<div class="rg-cell ' + (i < done ? 'done' : 'pending') + '" style="width:' + sz + 'px;height:' + sz + 'px;font-size:' + (sz < 18 ? .55 : .65) + 'rem">' + (i + 1) + '</div>'; }
+    h += '</div><div class="rg-legend"><div class="rg-leg"><div class="rg-dot" style="background:var(--gn)"></div>انجام شده</div><div class="rg-leg"><div class="rg-dot" style="background:var(--bg2);border:1px solid var(--bd)"></div>در انتظار</div></div></div>';
+    el.innerHTML = h; el.style.display = 'block';
+}
+
+/* ======================== MULTI CHECK ======================== */
+function toggleMc(btn) { btn.classList.toggle('on'); }
+function getSelM() { var s = []; document.querySelectorAll('#st-mc .mc-btn.on').forEach(function(b) { s.push(parseInt(b.dataset.m)); }); return s; }
+
+/* ======================== CHART ======================== */
+function createLineChart(cid, o, prods) {
+    var dm = {}; prods.forEach(function(p) { if (!dm[p.date]) dm[p.date] = 0; dm[p.date] += p.rollsProduced; });
+    var labels = Object.keys(dm).sort(), daily = labels.map(function(d) { return dm[d]; }), cum = [], c = 0; daily.forEach(function(d) { c += d; cum.push(c); });
+    var fl = labels.map(function(d) { var sp = d.split('/'); return parseInt(sp[2]) + '/' + parseInt(sp[1]); });
+    var tgt = labels.map(function() { return o.totalRolls; });
+    var ds = [{ label: 'تولید تجمعی', data: cum, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.08)', fill: true, tension: .3, pointRadius: 5, pointBackgroundColor: '#10b981', pointBorderColor: '#0d0d0d', pointBorderWidth: 2 }, { label: 'هدف', data: tgt, borderColor: 'rgba(239,68,68,.5)', borderDash: [6, 4], pointRadius: 0, fill: false, tension: 0 }];
+    var last = cum[cum.length - 1] || 0, rem = o.totalRolls - last, daysE = Math.max(1, Math.floor((Date.now() - o.timestamp) / 86400000)), avgD = last / daysE;
+    if (avgD > 0 && rem > 0) { var extra = Math.ceil(rem / avgD), proj = []; for (var i = 1; i <= extra; i++) { var nd = new Date(Date.now() + i * 86400000), j = gToJ(nd.getFullYear(), nd.getMonth() + 1, nd.getDate()); fl.push(parseInt(j[2]) + '/' + parseInt(j[1])); cum.push(null); tgt.push(o.totalRolls); proj.push(Math.min(o.totalRolls, last + avgD * i)); } for (var k = 0; k < cum.length - extra; k++) proj.unshift(null); ds.push({ label: 'پیش‌بینی', data: proj, borderColor: 'rgba(245,158,11,.5)', borderDash: [3, 3], pointRadius: 3, pointBackgroundColor: 'rgba(245,158,11,.7)', fill: false, tension: .3 }); }
+    var el = document.getElementById(cid); if (!el) return null;
+    return new Chart(el, { type: 'line', data: { labels: fl, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', labels: { color: '#8b90a5', font: { family: 'Vazirmatn', size: 11 }, usePointStyle: true, pointStyle: 'circle' } }, tooltip: { backgroundColor: '#1a1c2e', titleFont: { family: 'Vazirmatn' }, bodyFont: { family: 'Vazirmatn' }, borderColor: '#232840', borderWidth: 1, padding: 12 } }, scales: { y: { title: { display: true, text: 'طاقه', color: '#8b90a5', font: { family: 'Vazirmatn' } }, grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#6b7280', font: { family: 'Vazirmatn', size: 10 } }, beginAtZero: true }, x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#6b7280', font: { family: 'Vazirmatn', size: 9 }, maxRotation: 45 } } } } });
+}
+
+/* ======================== REG PROD ======================== */
+var curO = null;
+function resetRP() { document.getElementById('rp-mval').value = ''; document.querySelectorAll('#rp-ms .ms-btn').forEach(function(b) { b.classList.remove('selected'); }); document.getElementById('rp-order-info').style.display = 'none'; document.getElementById('rp-no').style.display = 'none'; document.getElementById('rp-done').style.display = 'none'; document.getElementById('rp-grid').style.display = 'none'; document.getElementById('rp-dev').style.display = 'none'; document.getElementById('rp-preview').style.display = 'none'; hideErrs(); curO = null; }
+function initRP() { resetRP(); document.getElementById('rp-dt').value = fmtDT(todayS(), nowT()); updateClock(); updateIndicators(); }
+function hideErrs() { document.querySelectorAll('.field-err').forEach(function(e) { e.style.display = 'none'; }); document.querySelectorAll('.form-input.err').forEach(function(e) { e.classList.remove('err'); }); }
+function showErr(id, msg) { var el = document.getElementById(id); if (el) { el.textContent = msg; el.style.display = 'block'; } var inp = document.getElementById(id.replace('-err', '')); if (inp) inp.classList.add('err'); }
+function selRpM(m) { document.querySelectorAll('#rp-ms .ms-btn').forEach(function(b) { b.classList.remove('selected'); }); document.querySelector('#rp-ms .ms-btn[data-m="' + m + '"]').classList.add('selected'); document.getElementById('rp-mval').value = m; lookupMachine(); }
+function selEpM(m) { document.querySelectorAll('#ep-ms .ms-btn').forEach(function(b) { b.classList.remove('selected'); }); document.querySelector('#ep-ms .ms-btn[data-m="' + m + '"]').classList.add('selected'); document.getElementById('ep-mv').value = m; }
+function lookupMachine() {
+    var m = document.getElementById('rp-mval').value;
+    var info = document.getElementById('rp-order-info'), no = document.getElementById('rp-no'), done = document.getElementById('rp-done');
+    document.getElementById('rp-dev').style.display = 'none'; document.getElementById('rp-preview').style.display = 'none'; hideErrs();
+    if (!m) { info.style.display = 'none'; no.style.display = 'none'; done.style.display = 'none'; document.getElementById('rp-grid').style.display = 'none'; curO = null; return; }
+    var o = afm(m);
+    if (!o) { info.style.display = 'none'; no.style.display = 'block'; done.style.display = 'none'; document.getElementById('rp-grid').style.display = 'none'; curO = null; return; }
+    no.style.display = 'none'; info.style.display = 'block'; curO = o;
+    var t = turns4(o.id), rem = o.enteredRolls - t, pct = o.enteredRolls > 0 ? Math.round(t / o.enteredRolls * 100) : 0;
+    document.getElementById('rp-name').textContent = o.name;
+    document.getElementById('rp-bp').textContent = o.blueprint || '-';
+    document.getElementById('rp-dim').textContent = o.width + ' × ' + o.length + ' cm';
+    document.getElementById('rp-wt').textContent = fmtN(o.weightPerPiece) + ' گرم';
+    document.getElementById('rp-tpr').textContent = fmtN(o.towelsPerRoll) + ' عدد';
+    document.getElementById('rp-ml').textContent = o.multiplier || 1;
+    document.getElementById('rp-ri').innerHTML = '<span class="s-ac">' + fmtN(o.enteredRolls) + '</span> / <span class="s-gn">' + fmtN(t) + '</span> / <span class="s-rd">' + fmtN(rem) + '</span>';
+    document.getElementById('rp-pct').textContent = pct + '%'; document.getElementById('rp-pf').style.width = pct + '%';
+    document.getElementById('rp-ml-show').value = o.multiplier || 1;
+    document.getElementById('rp-rp').value = (o.multiplier || 1) + ' طاقه';
+    document.getElementById('rp-rw').value = ''; document.getElementById('rp-tc').value = o.towelsPerRoll || '';
+    document.getElementById('rp-dt').value = fmtDT(todayS(), nowT());
+    if (rem <= 0) { done.style.display = 'block'; document.getElementById('rp-grid').style.display = 'none'; return; }
+    done.style.display = 'none'; renderGrid('rp-grid', o.enteredRolls, t);
+    document.getElementById('rp-preview').textContent = 'هر نوبت: ' + (o.multiplier || 1) + ' طاقه × ' + fmtN(o.towelsPerRoll) + ' حوله'; document.getElementById('rp-preview').style.display = 'block';
+}
+function calcDev() { if (!curO) return; hideErrs(); var rw = parseFloat(document.getElementById('rp-rw').value), tc = parseInt(document.getElementById('rp-tc').value); var p = document.getElementById('rp-dev'); if (!rw || !tc || rw <= 0 || tc < 1) { p.style.display = 'none'; return; } p.style.display = 'block'; var act = rw / tc, std = curO.weightPerPiece, dv = act - std, pct = (dv / std) * 100; document.getElementById('rp-aw').innerHTML = '<span class="' + dC(pct) + '">' + act.toFixed(1) + 'g</span>'; document.getElementById('rp-sw').textContent = fmtN(std) + 'g'; document.getElementById('rp-dv').innerHTML = '<span class="' + dC(pct) + '">' + (dv >= 0 ? '+' : '') + dv.toFixed(1) + 'g</span>'; document.getElementById('rp-dp').innerHTML = '<span class="' + dC(pct) + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</span>'; document.getElementById('rp-da').innerHTML = aH(pct); }
+function submitProd() {
+    hideErrs(); var ok = true;
+    if (!curO) { showToast('دستگاه را انتخاب کنید', 'error'); return; }
+    var rw = parseFloat(document.getElementById('rp-rw').value), tc = parseInt(document.getElementById('rp-tc').value);
+    if (!rw || rw <= 0) { showErr('rp-rw-err', 'وزن طاقه را به گرم وارد کنید'); ok = false; }
+    if (!tc || tc < 1) { showErr('rp-tc-err', 'تعداد حوله در طاقه را وارد کنید'); ok = false; }
+    if (!ok) return;
+    var t = turns4(curO.id); if (t >= curO.enteredRolls) { showToast('همه نوبت‌ها انجام شده', 'error'); return; }
+    var ml = curO.multiplier || 1, nr = ml, act = rw / tc, dv = act - curO.weightPerPiece, pct = (dv / curO.weightPerPiece) * 100;
+    var opName = role === 'operator' ? (localStorage.getItem('pm_opname') || 'نامشخص') : 'مدیر سیستم';
+    var prod = { id: genId(), orderId: curO.id, machineNumber: curO.machineNumber, date: todayS(), time: nowT(), operatorName: opName, turns: 1, multiplier: ml, rollsProduced: nr, rollWeight: rw, towelsInRoll: tc, actualWeightPerPiece: act, weightDeviation: dv, weightDeviationPercent: pct, timestamp: Date.now() };
+    var ps = getP(); ps.push(prod); setP(ps);
+    var nt = t + 1;
+    if (nt >= curO.enteredRolls) { var os = getO(), i = os.findIndex(function(x) { return x.id === curO.id; }); if (i > -1) { os[i].status = 'completed'; setO(os); } showToast('سفارش «' + curO.name + '» تکمیل شد!', 'success'); }
+    else { showToast('نوبت ثبت شد. مانده: ' + fmtN(curO.enteredRolls - nt), 'success'); }
+    autoSave(); lookupMachine();
+}
+
+/* ======================== EDIT PROD ======================== */
+function searchProd() {
+    var m = document.getElementById('ep-mv').value, oid = document.getElementById('ep-n').value;
+    var ps = getP(), os = getO();
+    var res = ps.filter(function(p) { var ok = true; if (m && p.machineNumber != m) ok = false; if (oid && p.orderId !== oid) ok = false; return ok; });
+    var el = document.getElementById('ep-res');
+    if (!res.length) { el.innerHTML = '<div class="empty"><p>رکوردی یافت نشد.</p></div>'; return; }
+    res.sort(function(a, b) { return b.timestamp - a.timestamp; });
+    var h = '<div class="table-wrap"><table><thead><tr><th>#</th><th>تاریخ</th><th>دستگاه</th><th>سفارش</th><th>اپراتور</th><th>طاقه</th><th>وزن</th><th>انحراف</th><th></th></tr></thead><tbody>';
+    res.forEach(function(p, i) { var o = os.find(function(x) { return x.id === p.orderId; }), on = o ? o.name : '-'; var dc = p.weightDeviationPercent != null ? dC(p.weightDeviationPercent) : ''; var dt = p.weightDeviationPercent != null ? (p.weightDeviationPercent >= 0 ? '+' : '') + p.weightDeviationPercent.toFixed(1) + '%' : '-'; h += '<tr><td>' + (i+1) + '</td><td>' + fmtJ(p.date) + ' ' + p.time + '</td><td>' + p.machineNumber + '</td><td>' + on + '</td><td>' + (p.operatorName || '-') + '</td><td>' + fmtN(p.rollsProduced) + '</td><td>' + fmtN(p.rollWeight) + 'g</td><td class="' + dc + '">' + dt + '</td><td><button class="btn btn-sf btn-sm" onclick="openEpf(\'' + p.id + '\')">ویرایش</button></td></tr>'; });
+    h += '</tbody></table></div>'; el.innerHTML = h;
+}
+function openEpf(id) { var p = getP().find(function(x) { return x.id === id; }); if (!p) return; var o = getO().find(function(x) { return x.id === p.orderId; }); document.getElementById('epf-id').value = p.id; document.getElementById('epf-oid').value = p.orderId; document.getElementById('epf-m').value = p.machineNumber; document.getElementById('epf-on').value = o ? o.name : '-'; document.getElementById('epf-d').value = fmtJ(p.date) + ' ' + p.time; document.getElementById('epf-op').value = p.operatorName || '-'; document.getElementById('epf-rw').value = p.rollWeight || ''; document.getElementById('epf-tw').value = p.towelsInRoll || ''; document.getElementById('epf-dev').style.display = 'none'; showView('v-epf'); if (p.rollWeight && p.towelsInRoll) calcEpfDev(); }
+function calcEpfDev() { var rw = parseFloat(document.getElementById('epf-rw').value) || 0, tc = parseInt(document.getElementById('epf-tw').value) || 0; var p = document.getElementById('epf-dev'); if (!rw || !tc) { p.style.display = 'none'; return; } var oid = document.getElementById('epf-oid').value, o = getO().find(function(x) { return x.id === oid; }); if (!o) { p.style.display = 'none'; return; } p.style.display = 'block'; var act = rw / tc, dv = act - o.weightPerPiece, pct = (dv / o.weightPerPiece) * 100; document.getElementById('epf-aw').innerHTML = '<span class="' + dC(pct) + '">' + act.toFixed(1) + 'g</span>'; document.getElementById('epf-dv').innerHTML = '<span class="' + dC(pct) + '">' + (dv >= 0 ? '+' : '') + dv.toFixed(1) + 'g</span>'; document.getElementById('epf-dp').innerHTML = '<span class="' + dC(pct) + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</span>'; document.getElementById('epf-da').innerHTML = aH(pct); }
+function submitEpf() { var id = document.getElementById('epf-id').value, rw = parseFloat(document.getElementById('epf-rw').value), tc = parseInt(document.getElementById('epf-tw').value); if (!rw || rw <= 0 || !tc || tc < 1) { showToast('مقادیر معتبر وارد کنید', 'error'); return; } var ps = getP(), i = ps.findIndex(function(x) { return x.id === id; }); if (i === -1) { showToast('یافت نشد', 'error'); return; } var oid = ps[i].orderId, o = getO().find(function(x) { return x.id === oid; }); var std = o ? o.weightPerPiece : rw / tc, act = rw / tc, dv = act - std, pct = (dv / std) * 100; ps[i].rollWeight = rw; ps[i].towelsInRoll = tc; ps[i].actualWeightPerPiece = act; ps[i].weightDeviation = dv; ps[i].weightDeviationPercent = pct; setP(ps); if (o) { var os = getO(), oi = os.findIndex(function(x) { return x.id === oid; }); if (oi > -1) { os[oi].status = turns4(oid) >= o.enteredRolls ? 'completed' : 'active'; setO(os); } } showToast('ویرایش شد', 'success'); autoSave(); showView('v-edit-prod'); }
+
+/* ======================== STATS ======================== */
+var stC = []; function dSt() { stC.forEach(function(c) { c.destroy(); }); stC = []; }
+function showStats() {
+    dSt(); var ms = getSelM(), oid = document.getElementById('st-n').value, st = document.getElementById('st-st').value;
+    var os = getO().filter(function(o) { var ok = true; if (ms.length && ms.indexOf(o.machineNumber) === -1) ok = false; if (oid && o.id !== oid) ok = false; if (st !== 'all' && o.status !== st) ok = false; return ok; });
+    var el = document.getElementById('st-content'); if (!os.length) { el.innerHTML = '<div class="empty"><p>سفارشی یافت نشد.</p></div>'; return; }
+    var allP = getP(); var h = '';
+    os.forEach(function(o) {
+        var t = turns4(o.id), actRolls = t * (o.multiplier || 1), days = Math.max(1, Math.floor((Date.now() - o.timestamp) / 86400000));
+        var avg = (t / days).toFixed(2), rem = o.enteredRolls - t, est = rem > 0 && parseFloat(avg) > 0 ? Math.ceil(rem / parseFloat(avg)) : 'تکمیل';
+        var pct = o.enteredRolls > 0 ? Math.round(t / o.enteredRolls * 100) : 0;
+        var badge = o.status === 'active' ? '<span class="badge badge-active">جاری</span>' : '<span class="badge badge-done">تکمیل</span>';
+        var ops = allP.filter(function(x) { return x.orderId === o.id; }), wps = ops.filter(function(x) { return x.weightDeviationPercent != null; });
+        var avgD = 0, dAC = 0;
+        if (wps.length) { var ds = wps.map(function(x) { return x.weightDeviationPercent; }); avgD = ds.reduce(function(a, b) { return a + b; }, 0) / ds.length; dAC = ds.filter(function(d) { return Math.abs(d) >= DA; }).length; }
+        h += '<div style="margin-bottom:28px"><div class="info-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="font-size:1rem;font-weight:700">' + o.name + ' — دستگاه ' + o.machineNumber + '</h3>' + badge + '</div>';
+        h += '<div class="info-row"><span class="info-key">نقشه</span><span class="info-val">' + (o.blueprint || '-') + '</span></div>';
+        h += '<div class="info-row"><span class="info-key">ضریب</span><span class="info-val">' + (o.multiplier || 1) + '</span></div>';
+        h += '<div class="info-row"><span class="info-key">نوبت انجام/کل</span><span class="info-val"><span class="s-gn">' + t + '</span> / ' + o.enteredRolls + '</span></div>';
+        h += '<div class="info-row"><span class="info-key">طاقه واقعی/کل</span><span class="info-val"><span class="s-gn">' + fmtN(actRolls) + '</span> / ' + fmtN(o.totalRolls) + '</span></div>';
+        h += '<div class="info-row"><span class="info-key">میانگین/تکمیل</span><span class="info-val">' + avg + ' نوبت/روز / ' + (est === 'تکمیل' ? 'تکمیل' : est + ' روز') + '</span></div>';
+        h += '<div class="info-row"><span class="info-key">پیشرفت</span><span class="info-val">' + pct + '%</span></div>';
+        h += '<div class="progress-bg"><div class="progress-fill" style="width:' + pct + '%"></div></div></div>';
+        if (wps.length && dAC > 0) h += '<div class="alert-box alert-danger" style="margin-bottom:10px">⚠ ' + dAC + ' رکورد بحرانی</div>';
+        else if (wps.length) h += '<div class="alert-box alert-ok" style="margin-bottom:10px">✓ وزن مجاز</div>';
+        var cid = 'ch' + o.id.replace(/[^a-z0-9]/gi, '');
+        h += '<div class="chart-card"><div class="chart-title">نمودار تولید</div><div class="chart-wrap"><canvas id="' + cid + '"></canvas></div></div></div>';
+    });
+    el.innerHTML = h;
+    os.forEach(function(o) { var ops = allP.filter(function(x) { return x.orderId === o.id; }); var cid = 'ch' + o.id.replace(/[^a-z0-9]/gi, ''); stC.push(createLineChart(cid, o, ops)); });
+}
+
+/* ======================== ORDERS ======================== */
+function initNewOrder() { document.getElementById('no-dt').value = fmtDT(todayS(), nowT()); document.getElementById('no-m').value = ''; ['no-n','no-bp','no-tq','no-tr','no-ml','no-tpr','no-wt','no-w','no-l'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = ''; }); document.getElementById('no-ml').value = '1'; ['no-eff','no-rw'].forEach(function(id) { document.getElementById(id).value = ''; }); }
+function previewOrder() { var tr = parseInt(document.getElementById('no-tr').value) || 0, ml = parseInt(document.getElementById('no-ml').value) || 1; document.getElementById('no-eff').value = tr && ml ? fmtN(tr * ml) + ' طاقه' : ''; }
+function calcORW() { var tpr = parseFloat(document.getElementById('no-tpr').value) || 0, wt = parseFloat(document.getElementById('no-wt').value) || 0; document.getElementById('no-rw').value = tpr && wt ? fmtN(tpr * wt) + ' گرم' : ''; }
+function submitOrder() {
+    var m = document.getElementById('no-m').value, n = document.getElementById('no-n').value.trim(), bp = document.getElementById('no-bp').value.trim(), tq = document.getElementById('no-tq').value, tr = document.getElementById('no-tr').value, ml = document.getElementById('no-ml').value, wt = document.getElementById('no-wt').value, tpr = document.getElementById('no-tpr').value, w = document.getElementById('no-w').value, l = document.getElementById('no-l').value;
+    if (!m || !n || !bp || !tq || !tr || !ml || !wt || !tpr || !w || !l) { showToast('تمام فیلدها الزامی هستند', 'error'); return; }
+    var mlN = parseInt(ml) || 1, trN = parseInt(tr), eff = trN * mlN, wtN = parseFloat(wt), tprN = parseInt(tpr);
+    var ex = afm(m);
+    if (ex) { if (!confirm('دستگاه ' + m + ' سفارش فعال «' + ex.name + '» دارد. تکمیل شود؟')) return; var os = getO(), i = os.findIndex(function(x) { return x.id === ex.id; }); if (i > -1) { os[i].status = 'completed'; setO(os); } }
+    var order = { id: genId(), name: n, blueprint: bp, machineNumber: parseInt(m), totalQuantity: parseInt(tq), enteredRolls: trN, multiplier: mlN, totalRolls: eff, towelsPerRoll: tprN, width: parseInt(w), length: parseInt(l), weightPerPiece: wtN, rollWeight: tprN * wtN, date: todayS(), time: nowT(), timestamp: Date.now(), status: 'active' };
+    var os = getO(); os.push(order); setO(os); showToast('سفارش «' + n + '» ثبت شد. ' + fmtN(eff) + ' طاقه', 'success'); autoSave(); initNewOrder();
+}
+function renderEoList() { var os = getO(), el = document.getElementById('eo-list'); if (!os.length) { el.innerHTML = '<div class="empty"><p>سفارشی ثبت نشده.</p></div>'; return; } var h = '<div class="table-wrap"><table><thead><tr><th>#</th><th>سفارش</th><th>نقشه</th><th>دستگاه</th><th>نوبت</th><th>ضریب</th><th>طاقه</th><th>ابعاد</th><th>تاریخ</th><th>وضعیت</th><th></th></tr></thead><tbody>'; os.forEach(function(o, i) { var st = o.status === 'active' ? '<span class="badge badge-active">جاری</span>' : '<span class="badge badge-done">تکمیل</span>'; h += '<tr><td>' + (i+1) + '</td><td>' + o.name + '</td><td>' + (o.blueprint||'-') + '</td><td>' + o.machineNumber + '</td><td>' + o.enteredRolls + '</td><td>' + (o.multiplier||1) + '</td><td>' + fmtN(o.totalRolls) + '</td><td>' + o.width + '×' + o.length + '</td><td>' + fmtJ(o.date) + '</td><td>' + st + '</td><td><button class="btn btn-sf btn-sm" onclick="openEof(\'' + o.id + '\')">ویرایش</button></td></tr>'; }); h += '</tbody></table></div>'; el.innerHTML = h; }
+function openEof(id) { var o = getO().find(function(x) { return x.id === id; }); if (!o) return; document.getElementById('eof-id').value = o.id; document.getElementById('eof-m').value = o.machineNumber; document.getElementById('eof-n').value = o.name; document.getElementById('eof-bp').value = o.blueprint || ''; document.getElementById('eof-tq').value = o.totalQuantity; document.getElementById('eof-tr').value = o.enteredRolls; document.getElementById('eof-ml').value = o.multiplier || 1; document.getElementById('eof-eff').value = fmtN(o.totalRolls) + ' طاقه'; document.getElementById('eof-tpr').value = o.towelsPerRoll || ''; document.getElementById('eof-wt').value = o.weightPerPiece; document.getElementById('eof-w').value = o.width; document.getElementById('eof-l').value = o.length; document.getElementById('eof-rw').value = o.rollWeight ? fmtN(o.rollWeight) + ' گرم' : ''; document.getElementById('eof-st').value = o.status; showView('v-eof'); }
+function previewEof() { var tr = parseInt(document.getElementById('eof-tr').value) || 0, ml = parseInt(document.getElementById('eof-ml').value) || 1; document.getElementById('eof-eff').value = tr && ml ? fmtN(tr * ml) + ' طاقه' : ''; }
+function calcEofRW() { var tpr = parseFloat(document.getElementById('eof-tpr').value) || 0, wt = parseFloat(document.getElementById('eof-wt').value) || 0; document.getElementById('eof-rw').value = tpr && wt ? fmtN(tpr * wt) + ' گرم' : ''; }
+function submitEof() {
+    var id = document.getElementById('eof-id').value, os = getO(), i = os.findIndex(function(x) { return x.id === id; }); if (i === -1) { showToast('یافت نشد', 'error'); return; }
+    var m = document.getElementById('eof-m').value, n = document.getElementById('eof-n').value.trim(), bp = document.getElementById('eof-bp').value.trim(), tq = document.getElementById('eof-tq').value, tr = document.getElementById('eof-tr').value, ml = document.getElementById('eof-ml').value, tpr = document.getElementById('eof-tpr').value, wt = document.getElementById('eof-wt').value, w = document.getElementById('eof-w').value, l = document.getElementById('eof-l').value, st = document.getElementById('eof-st').value;
+    if (!m || !n || !bp || !tq || !tr || !ml || !tpr || !wt || !w || !l) { showToast('تمام فیلدها الزامی', 'error'); return; }
+    var mlN = parseInt(ml) || 1, trN = parseInt(tr), eff = trN * mlN, wtN = parseFloat(wt), tprN = parseInt(tpr);
+    os[i].machineNumber = parseInt(m); os[i].name = n; os[i].blueprint = bp; os[i].totalQuantity = parseInt(tq); os[i].enteredRolls = trN; os[i].multiplier = mlN; os[i].totalRolls = eff; os[i].towelsPerRoll = tprN; os[i].weightPerPiece = wtN; os[i].rollWeight = tprN * wtN; os[i].width = parseInt(w); os[i].length = parseInt(l); os[i].status = st;
+    setO(os); showToast('سفارش «' + n + '» ویرایش شد', 'success'); autoSave(); showView('v-edit-order');
+}
+
+/* ======================== USERS ======================== */
+function showUsers() {
+    var ops = getOps(), el = document.getElementById('usr-content');
+    if (!ops.length) { el.innerHTML = '<div class="empty"><p>هنوز اپراتوری ثبت نشده.</p></div>'; return; }
+    var h = '<h2 style="font-size:1.3rem;font-weight:800;margin-bottom:18px">اطلاعات کاربران</h2>';
+    h += '<div class="table-wrap"><table><thead><tr><th>#</th><th>نام</th><th>پلتفرم</th><th>مرورگر</th><th>اولین ورود</th><th>آخرین ورود</th><th>تعداد ورود</th><th>وضعیت</th><th></th></tr></thead><tbody>';
+    ops.forEach(function(o, i) {
+        var st = o.blocked ? '<span class="badge badge-blocked">مسدود</span>' : '<span class="badge badge-active">فعال</span>';
+        var btn = o.blocked ? '<button class="btn btn-gn btn-sm" onclick="toggleBlock(\'' + o.deviceId + '\',false)">رفع</button>' : '<button class="btn btn-rd btn-sm" onclick="toggleBlock(\'' + o.deviceId + '\',true)">مسدود</button>';
+        h += '<tr><td>' + (i+1) + '</td><td>' + o.name + '</td><td>' + (o.platform||'-') + '</td><td>' + (o.browser||'-') + '</td><td>' + (o.firstSeen||'-') + '</td><td>' + (o.lastSeen||'-') + '</td><td>' + (o.loginCount||0) + '</td><td>' + st + '</td><td>' + btn + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    var ps = getP();
+    h += '<h3 style="font-size:1.1rem;font-weight:700;margin:24px 0 14px">عملکرد اپراتورها</h3>';
+    h += '<div class="table-wrap"><table><thead><tr><th>اپراتور</th><th>تعداد ثبت</th><th>طاقه</th><th>میانگین انحراف</th></tr></thead><tbody>';
+    var opNames = []; ps.forEach(function(p) { if (p.operatorName && opNames.indexOf(p.operatorName) === -1) opNames.push(p.operatorName); });
+    opNames.forEach(function(name) {
+        var recs = ps.filter(function(p) { return p.operatorName === name; });
+        var totalTurns = recs.length, totalRolls = recs.reduce(function(s, p) { return s + p.rollsProduced; }, 0);
+        var devs = recs.filter(function(p) { return p.weightDeviationPercent != null; }).map(function(p) { return p.weightDeviationPercent; });
+        var avgDev = devs.length ? (devs.reduce(function(a, b) { return a + b; }, 0) / devs.length) : null;
+        h += '<tr><td>' + name + '</td><td>' + totalTurns + '</td><td>' + fmtN(totalRolls) + '</td><td>' + (avgDev != null ? (avgDev >= 0 ? '+' : '') + avgDev.toFixed(1) + '%' : '-') + '</td></tr>';
+    });
+    h += '</tbody></table></div>'; el.innerHTML = h;
+}
+function toggleBlock(did, block) { var ops = getOps(), i = ops.findIndex(function(o) { return o.deviceId === did; }); if (i === -1) return; ops[i].blocked = block; setOps(ops); showToast(block ? 'کاربر مسدود شد' : 'مسدودی رفع شد', 'success'); autoSave(); showUsers(); }
+
+/* ======================== INIT ======================== */
+document.addEventListener('DOMContentLoaded', function() {
+    var sr = sessionStorage.getItem('pm_role');
+    if (sr === 'admin' || sr === 'viewer' || sr === 'operator') {
+        role = sr; document.getElementById('login-overlay').style.display = 'none'; document.getElementById('app-root').style.display = 'block';
+        applyRole(); updateClock(); setInterval(updateClock, 30000); initGH(); updateIndicators();
+        if (role === 'operator') showView('v-reg-prod'); else if (role === 'viewer') showView('v-stats');
+        var bkt = document.getElementById('bk-token'); if (bkt) bkt.value = getGHToken() ? '••••••••' : '';
+    } else { document.getElementById('login-pwd').focus(); }
+
+    var obs = new MutationObserver(function(ml) { ml.forEach(function(m) { if (!m.target.classList.contains('active')) return; var id = m.target.id;
+        if (id === 'v-reg-prod') initRP();
+        if (id === 'v-edit-prod') { fillDropdowns(); document.getElementById('ep-res').innerHTML = ''; document.getElementById('ep-mv').value = ''; document.querySelectorAll('#ep-ms .ms-btn').forEach(function(b) { b.classList.remove('selected'); }); document.querySelector('#ep-ms .ms-btn[data-m="0"]').classList.add('selected'); }
+        if (id === 'v-stats') { fillDropdowns(); document.getElementById('st-content').innerHTML = ''; document.querySelectorAll('#st-mc .mc-btn').forEach(function(b) { b.classList.remove('on'); }); dSt(); }
+        if (id === 'v-new-order') initNewOrder();
+        if (id === 'v-edit-order') renderEoList();
+        if (id === 'v-users') showUsers();
+        if (id === 'v-backup') { var bkt = document.getElementById('bk-token'); if (bkt) bkt.value = getGHToken() ? '••••••••' : ''; }
+    }); });
+    document.querySelectorAll('.view').forEach(function(v) { obs.observe(v, { attributes: true, attributeFilter: ['class'] }); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') goBack(); });
+});
+</script>
+</body>
+</html>
